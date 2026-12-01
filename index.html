@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Análise por Print</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;700&family=IBM+Plex+Sans+Condensed:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0a0d12;--pane:rgba(21,26,33,.88);--line:#26303c;--ink:#e8ecf1;--mute:#8a95a5;--buy:#1fd18a;--sell:#ff4d5e;--blue:#4da3ff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+#wall{position:fixed;inset:0;z-index:0;pointer-events:none}#wall svg{width:100%;height:100%;display:block}
+.wrap{position:relative;z-index:1;max-width:640px;margin:0 auto;padding:12px 16px 40px}
+.top{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:6px}
+#bot{width:112px;height:112px;flex:none;animation:bob 3s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-6px)}}
+.say{position:relative;background:var(--pane);border:1px solid var(--line);border-radius:14px;padding:10px 14px;font-weight:500;max-width:220px;backdrop-filter:blur(4px)}
+.say::before{content:"";position:absolute;left:-8px;top:50%;margin-top:-7px;border:7px solid transparent;border-right-color:var(--line);border-left:0}
+h1{font:700 28px/1.1 "IBM Plex Sans Condensed",sans-serif;margin:0 0 4px;text-align:center}
+.sub{color:var(--mute);margin:0 0 16px;font-size:15px;text-align:center}
+.drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:200px;border:2px dashed var(--line);border-radius:14px;background:var(--pane);cursor:pointer;text-align:center;padding:12px;overflow:hidden;backdrop-filter:blur(4px)}
+.drop.on{border-color:var(--blue)}.drop canvas{max-width:100%;max-height:200px;width:auto;height:auto;border-radius:8px;display:block}.drop.has{min-height:0;padding:8px;cursor:default}
+.drop{position:relative}#dz{display:flex;flex-direction:column;align-items:center;gap:8px}#dz br{display:none}.pick{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:0;z-index:2}.drop.has .pick{display:none}.drop:focus-within{border-color:var(--blue)}
+.drop b{font-size:18px}.drop span{color:var(--mute);font-size:14px}
+button{font:inherit;font-weight:700;font-size:16px;min-height:48px;width:100%;margin-top:12px;border:1px solid var(--line);border-radius:12px;background:var(--pane);color:var(--ink);cursor:pointer}
+button.pri{background:var(--blue);border-color:var(--blue);color:#06101c;font-size:18px;min-height:56px}
+#del{margin:0}.cam{display:flex;justify-content:center}.cam button{width:auto;margin:0;padding:0 28px;border-radius:999px;border-color:var(--blue);color:#8fd0ff}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.res{margin-top:14px;background:var(--pane);border:2px solid var(--line);border-radius:14px;padding:18px;backdrop-filter:blur(4px)}
+.big{text-align:center;padding:36px 16px;font:700 clamp(48px,14vw,72px)/1 "IBM Plex Sans Condensed",sans-serif;color:#06101c}
+.prog{height:12px;background:#0b0e12;border-radius:6px;overflow:hidden;margin:12px 0 6px}.prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--blue),#8fd0ff);border-radius:6px}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--blue)}
+ol{margin:8px 0 0;padding-left:20px}li{margin:6px 0}
+.small{font-size:13px;color:var(--mute)}
+/* robô */
+#bot .eye{transform-box:fill-box;transform-origin:center;animation:blink 4s infinite}
+@keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+#bot .eyes{transition:transform .3s}
+#bot .ant{fill:#4da3ff}#bot .face{fill:#0b1a2a}
+#bot .mouth{fill:none;stroke:#4da3ff;stroke-width:3;stroke-linecap:round;transition:d .3s}
+#bot.scan{animation-duration:.8s}#bot.scan .eyes{animation:scan .9s ease-in-out infinite alternate}#bot.scan .ant{animation:pulse .4s infinite alternate}
+@keyframes scan{from{transform:translateX(-7px)}to{transform:translateX(7px)}}
+@keyframes pulse{to{fill:#e8ecf1}}
+#bot.buy .eye,#bot.buy .ant{fill:var(--buy)}#bot.buy .mouth{stroke:var(--buy)}#bot.buy{animation:hop .5s ease-out 3}
+#bot.sell .eye,#bot.sell .ant{fill:var(--sell)}#bot.sell .mouth{stroke:var(--sell)}#bot.sell{animation:shake .4s 3}
+#bot.err .eye,#bot.err .ant{fill:#ffb400}#bot.err .mouth{stroke:#ffb400}
+@keyframes hop{40%{transform:translateY(-14px)}}
+@keyframes shake{25%{transform:rotate(-6deg)}75%{transform:rotate(6deg)}}
+#camv{position:fixed;inset:0;z-index:10;background:#000;display:flex;flex-direction:column;justify-content:flex-end;padding:16px;padding-bottom:max(16px,env(safe-area-inset-bottom))}#camv[hidden]{display:none}
+#vid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.camb{position:relative;display:grid;grid-template-columns:1fr 2fr;gap:10px}.camb button{margin:0}#camh{position:relative;text-align:center;color:#fff;margin:10px 0 0;font-size:14px;text-shadow:0 1px 3px #000}
+@media(prefers-reduced-motion:reduce){#bot,#bot *{animation:none!important}}
+@media(max-width:400px){#bot{width:92px;height:92px}.say{font-size:14px}}
+</style>
+</head>
+<body>
+<div id="wall"></div>
+<div class="wrap">
+  <div class="top">
+    <svg id="bot" viewBox="0 0 120 120" aria-hidden="true">
+      <line x1="60" y1="22" x2="60" y2="10" stroke="#8a95a5" stroke-width="3"/>
+      <circle class="ant" cx="60" cy="8" r="6"/>
+      <rect x="14" y="44" width="10" height="26" rx="5" fill="#3a4656"/><rect x="96" y="44" width="10" height="26" rx="5" fill="#3a4656"/>
+      <rect x="22" y="22" width="76" height="66" rx="20" fill="#c9d3df"/>
+      <rect x="22" y="22" width="76" height="66" rx="20" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="2"/>
+      <rect class="face" x="32" y="34" width="56" height="40" rx="12"/>
+      <g class="eyes"><ellipse class="eye" cx="48" cy="50" rx="6" ry="7" fill="#4da3ff"/><ellipse class="eye" cx="72" cy="50" rx="6" ry="7" fill="#4da3ff"/></g>
+      <path class="mouth" d="M50 64 Q60 68 70 64"/>
+      <rect x="40" y="90" width="40" height="18" rx="7" fill="#8a95a5"/>
+      <polyline points="46,103 53,97 59,101 66,94 74,98" fill="none" stroke="#1fd18a" stroke-width="2.5" stroke-linejoin="round"/>
+    </svg>
+    <div class="say" id="say">Oi! Me manda o print ou tira uma foto.</div>
+  </div>
+  <h1>Análise por print</h1>
+  <p class="sub">Escolha um print ou tire uma foto do gráfico, toque em Analisar e veja o sinal.</p>
+  <div id="tools"></div>
+  <div id="out"></div>
+  <div class="drop" id="drop" style="margin-top:14px"><div id="dz"><b>Toque para escolher o print</b><br><span>Ou cole (Ctrl+V) ou arraste a imagem aqui</span></div><input type="file" id="file" accept="image/*" class="pick" aria-label="Escolher o print na galeria"></div>
+  <input type="file" id="cam" accept="image/*" capture="environment" hidden>
+  <div id="camv" hidden><video id="vid" autoplay playsinline muted></video><div class="camb"><button id="cx">Cancelar</button><button class="pri" id="snap">Capturar</button></div><p id="camh">Enquadre só o gráfico, bem de frente e sem reflexo.</p></div>
+  <p class="small" style="margin-top:20px">Funciona com velas de qualquer cor, velas vazadas e gráficos de linha ou área, em fundo claro ou escuro. Mostre pelo menos 30 velas e deixe o gráfico ocupar a maior parte do print. Tudo é analisado no seu aparelho, sem enviar a imagem. É análise técnica: indica probabilidade, não certeza.</p>
+</div>
+<script>
+{
+
+
+const NaNs=a=>a.map(()=>NaN);
+const first=a=>a.findIndex(v=>!isNaN(v));
+const sma=(a,p)=>{const r=NaNs(a),st=first(a);if(st<0)return r;let s=0;for(let i=st;i<a.length;i++){s+=a[i];if(i-st>=p)s-=a[i-p];if(i-st>=p-1)r[i]=s/p}return r};
+const ema=(a,p)=>{const r=NaNs(a),st=first(a),k=2/(p+1);if(st<0)return r;let s=0;for(let i=st;i<a.length;i++){const j=i-st;if(j<p-1)s+=a[i];else if(j===p-1){s+=a[i];r[i]=s/p}else r[i]=a[i]*k+r[i-1]*(1-k)}return r};
+const wilder=(a,p)=>{const r=NaNs(a),st=first(a);if(st<0)return r;let s=0;for(let i=st;i<a.length;i++){const j=i-st;if(j<p-1)s+=a[i];else if(j===p-1){s+=a[i];r[i]=s/p}else r[i]=(r[i-1]*(p-1)+a[i])/p}return r};
+const rsi=(c,p=14)=>{const r=NaNs(c);let g=0,l=0;for(let i=1;i<c.length;i++){const d=c[i]-c[i-1],u=Math.max(d,0),dn=Math.max(-d,0);if(i<=p){g+=u;l+=dn;if(i===p){g/=p;l/=p;r[i]=l===0?100:100-100/(1+g/l)}}else{g=(g*(p-1)+u)/p;l=(l*(p-1)+dn)/p;r[i]=l===0?100:100-100/(1+g/l)}}return r};
+const trs=D=>D.map((d,i)=>i?Math.max(d.h-d.l,Math.abs(d.h-D[i-1].c),Math.abs(d.l-D[i-1].c)):d.h-d.l);
+const adxF=(D,p=14)=>{const pd=[0],md=[0];for(let i=1;i<D.length;i++){const u=D[i].h-D[i-1].h,d=D[i-1].l-D[i].l;pd.push(u>d&&u>0?u:0);md.push(d>u&&d>0?d:0)}const tr=wilder(trs(D),p),sp=wilder(pd,p),sm=wilder(md,p);const dx=tr.map((t,i)=>{if(isNaN(t)||!t)return NaN;const a=sp[i]/t,b=sm[i]/t;return a+b?100*Math.abs(a-b)/(a+b):0});return wilder(dx,p)};
+const boll=(c,p=20,m=2)=>{const mid=sma(c,p),up=NaNs(c),lo=NaNs(c);for(let i=p-1;i<c.length;i++){let v=0;for(let j=i-p+1;j<=i;j++)v+=(c[j]-mid[i])**2;const sd=Math.sqrt(v/p);up[i]=mid[i]+m*sd;lo[i]=mid[i]-m*sd}return{mid,up,lo}};
+const stoch=(D,p=14,s=3)=>{const k=D.map((d,i)=>{if(i<p-1)return NaN;let hh=-Infinity,ll=Infinity;for(let j=i-p+1;j<=i;j++){hh=Math.max(hh,D[j].h);ll=Math.min(ll,D[j].l)}return hh===ll?50:100*(d.c-ll)/(hh-ll)});const ks=sma(k,s);return{k:ks,d:sma(ks,s)}};
+function compute(D){const c=D.map(d=>d.c),e12=ema(c,12),e26=ema(c,26),macd=c.map((_,i)=>e12[i]-e26[i]),sig=ema(macd,9),bb=boll(c),st=stoch(D);
+  return{e9:ema(c,9),e21:ema(c,21),e200:ema(c,200),macd,sig,hist:macd.map((m,i)=>m-sig[i]),rsi:rsi(c),atr:wilder(trs(D),14),adx:adxF(D),up:bb.up,lo:bb.lo,mid:bb.mid,k:st.k,d:st.d,vavg:sma(D.map(d=>d.v||0),20)}}
+function pattern(D,i){if(i<5)return null;const b=k=>{const d=D[k];return{o:d.o,c:d.c,body:Math.abs(d.c-d.o),rng:Math.max(d.h-d.l,1e-12),up:d.h-Math.max(d.o,d.c),lo:Math.min(d.o,d.c)-d.l,g:d.c>d.o,r:d.c<d.o}};
+  const x=b(i),p=b(i-1),q=b(i-2),down=D[i-1].c<D[i-5].c,upT=D[i-1].c>D[i-5].c,L=[];
+  if(q.r&&q.body>.5*q.rng&&p.body<.3*q.body&&x.g&&x.c>(q.o+q.c)/2)L.push(['Estrela da manhã',22]);
+  if(q.g&&q.body>.5*q.rng&&p.body<.3*q.body&&x.r&&x.c<(q.o+q.c)/2)L.push(['Estrela da tarde',-22]);
+  if(p.r&&x.g&&x.c>=p.o&&x.o<=p.c&&x.body>p.body)L.push(['Engolfo de alta',20]);
+  if(p.g&&x.r&&x.c<=p.o&&x.o>=p.c&&x.body>p.body)L.push(['Engolfo de baixa',-20]);
+  if(x.body>0&&x.lo>=2*x.body&&x.up<=.6*x.body){if(down)L.push(['Martelo',18]);else if(upT)L.push(['Enforcado',-12])}
+  if(x.body>0&&x.up>=2*x.body&&x.lo<=.6*x.body){if(upT)L.push(['Estrela cadente',-18]);else if(down)L.push(['Martelo invertido',12])}
+  if([x,p,q].every(k=>k.g&&k.body>.5*k.rng)&&x.c>p.c&&p.c>q.c)L.push(['Três soldados brancos',15]);
+  if([x,p,q].every(k=>k.r&&k.body>.5*k.rng)&&x.c<p.c&&p.c<q.c)L.push(['Três corvos negros',-15]);
+  if(!L.length&&x.body<.1*x.rng)L.push(['Doji (indecisão)',0]);
+  if(!L.length)return null;L.sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]));return{name:L[0][0],v:L[0][1]}}
+function levels(D,atr){const n=D.length,st=Math.max(5,n-300),pts=[];for(let i=st;i<n-5;i++){let hi=true,lo=true;for(let j=i-5;j<=i+5;j++){if(D[j].h>D[i].h)hi=false;if(D[j].l<D[i].l)lo=false}if(hi)pts.push(D[i].h);if(lo)pts.push(D[i].l)}
+  pts.sort((a,b)=>a-b);const tol=atr>0?atr*.6:D[n-1].c*.002,cl=[];for(const p of pts){const c=cl[cl.length-1];if(c&&p-c.last<=tol){c.sum+=p;c.n++;c.last=p}else cl.push({sum:p,n:1,last:p})}
+  return cl.filter(c=>c.n>=2).map(c=>({p:c.sum/c.n,n:c.n}))}
+const TH=40;
+function score(D,I,i,lv){const f=[],add=(n,v,t)=>f.push({n,v,t}),c=D[i].c;
+  if(!isNaN(I.e200[i])){const u=c>I.e200[i];add('Tendência longa (MME 200)',u?12:-12,u?'Preço acima da média de 200':'Preço abaixo da média de 200')}
+  if(!isNaN(I.e21[i])){const u=I.e9[i]>I.e21[i];add('Médias 9 × 21',u?12:-12,u?'Média curta acima da longa':'Média curta abaixo da longa');
+    for(let k=0;k<3;k++){const a=i-k,b=a-1;if(b<0||isNaN(I.e21[b]))break;if(I.e9[b]<=I.e21[b]&&I.e9[a]>I.e21[a]){add('Cruzamento de médias',12,'MME 9 cruzou para cima da 21');break}if(I.e9[b]>=I.e21[b]&&I.e9[a]<I.e21[a]){add('Cruzamento de médias',-12,'MME 9 cruzou para baixo da 21');break}}}
+  if(i>0&&!isNaN(I.hist[i])&&!isNaN(I.hist[i-1])){const h=I.hist[i],h1=I.hist[i-1];add('MACD',(h>0?8:-8)+(h>h1?5:-5),`Histograma ${h>0?'positivo':'negativo'} e ${h>h1?'subindo':'caindo'}`)}
+  const r=I.rsi[i];if(!isNaN(r)){const s=r.toFixed(0);if(r<30)add('RSI (14)',15,`${s}: sobrevendido, chance de repique`);else if(r>70)add('RSI (14)',-15,`${s}: sobrecomprado, chance de correção`);else if(r>=50)add('RSI (14)',5,`${s}: compradores no controle`);else add('RSI (14)',-5,`${s}: vendedores no controle`)}
+  const k=I.k[i],d=I.d[i];if(!isNaN(d)){if(k<20&&k>d)add('Estocástico',10,'Virando para cima na sobrevenda');else if(k>80&&k<d)add('Estocástico',-10,'Virando para baixo na sobrecompra')}
+  if(!isNaN(I.lo[i])){if(c<I.lo[i])add('Bandas de Bollinger',10,'Fechou abaixo da banda inferior');else if(c>I.up[i])add('Bandas de Bollinger',-10,'Fechou acima da banda superior')}
+  const p=pattern(D,i);if(p&&p.v)add('Padrão de vela',p.v,p.name);
+  if(!isNaN(I.vavg[i])&&I.vavg[i]>0&&D[i].v>1.5*I.vavg[i])add('Volume',D[i].c>=D[i].o?8:-8,`${(D[i].v/I.vavg[i]).toFixed(1)}× a média, vela ${D[i].c>=D[i].o?'de alta':'de baixa'}`);
+  if(lv&&!isNaN(I.atr[i])){const a=I.atr[i],s=lv.some(l=>l.p<=c&&c-l.p<.6*a),rs=lv.some(l=>l.p>=c&&l.p-c<.6*a);if(s&&!rs)add('Suporte / resistência',8,'Preço encostado em suporte');else if(rs&&!s)add('Suporte / resistência',-8,'Preço encostado em resistência')}
+  let t=f.reduce((s,x)=>s+x.v,0),note='';const ax=I.adx[i];
+  if(!isNaN(ax)){if(ax<20){t*=.6;note=`ADX ${ax.toFixed(0)}: mercado lateral, força do sinal reduzida em 40%.`}else note=`ADX ${ax.toFixed(0)}: tendência ${ax>30?'forte':'moderada'}.`}
+  return{t:Math.max(-100,Math.min(100,Math.round(t))),f,note,p}}
+function backtest(D,I){let w=0,l=0,prev=0;const marks=[];for(let i=30;i<D.length;i++){const s=score(D,I,i,null).t,sig=s>=TH?1:s<=-TH?-1:0;
+  if(sig&&sig!==prev){marks.push({i,sig});const a=I.atr[i];if(!isNaN(a)&&i<D.length-1){const e=D[i].c,st=e-sig*1.5*a,tg=e+sig*2.25*a;
+    for(let j=i+1;j<Math.min(D.length,i+40);j++){const hs=sig>0?D[j].l<=st:D[j].h>=st,ht=sig>0?D[j].h>=tg:D[j].l<=tg;if(hs){l++;break}if(ht){w++;break}}}}prev=sig}
+  return{w,l,marks}}
+const rng=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const gauss=R=>{let u=0;while(!u)u=R();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*R())};
+const G={R:rng(7),drift:0,vol:.006,tick:0};
+function demoCandle(o,t){const R=G.R;if(R()<.03)G.drift=(R()-.5)*.004;G.vol=Math.max(.002,Math.min(.018,G.vol*(1+gauss(R)*.1)));let h=o,l=o,c=o;
+  for(let k=0;k<6;k++){c*=1+G.drift/6+gauss(R)*G.vol/Math.sqrt(6);h=Math.max(h,c);l=Math.min(l,c)}h*=1+R()*G.vol*.4;l*=1-R()*G.vol*.4;
+  return{t,o,h,l,c,v:Math.round(1000*(1+Math.abs(c-o)/o/G.vol)*(.5+R()))}}
+function demo(n){const D=[];let p=100;const t0=Date.now()-n*60000;for(let i=0;i<n;i++){const d=demoCandle(p,t0+i*60000);D.push(d);p=d.c}return D}
+function parseCSV(txt){const lines=txt.trim().split(/\r?\n/).filter(Boolean);if(lines.length<2)return[];const sep=lines[0].includes('\t')?'\t':lines[0].includes(';')?';':',';
+  const num=s=>{s=(s||'').trim().replace(/"/g,'');if(sep===';'&&/,\d+$/.test(s))s=s.replace(/\./g,'').replace(',','.');return parseFloat(s)};
+  const head=lines[0].split(sep).map(s=>s.trim().replace(/"/g,'').toLowerCase());let idx;
+  const find=keys=>head.findIndex(h=>keys.some(k=>h===k||h.startsWith(k)));
+  if(head.some(h=>isNaN(parseFloat(h))&&/[a-z]/.test(h))){idx={t:find(['time','date','data','hora','<date']),o:find(['open','abertura','<open','abe']),h:find(['high','máxima','maxima','max','<high']),l:find(['low','mínima','minima','min','<low']),c:find(['close','fechamento','fech','último','ultimo','<close']),v:find(['volume','vol','tickvol','<tickvol','<vol'])};lines.shift()}
+  else{const n=head.length;idx=n>=6?{t:0,o:1,h:2,l:3,c:4,v:5}:n===5?{t:0,o:1,h:2,l:3,c:4,v:-1}:{t:-1,o:0,h:1,l:2,c:3,v:-1}}
+  if([idx.o,idx.h,idx.l,idx.c].some(x=>x<0))return[];
+  const D=lines.map((ln,i)=>{const a=ln.split(sep);const d={t:idx.t>=0?a[idx.t].trim().replace(/"/g,''):String(i+1),o:num(a[idx.o]),h:num(a[idx.h]),l:num(a[idx.l]),c:num(a[idx.c]),v:idx.v>=0?num(a[idx.v])||0:0};return d}).filter(d=>[d.o,d.h,d.l,d.c].every(isFinite));
+  if(D.length>2){const a=Date.parse(D[0].t),b=Date.parse(D[D.length-1].t);if(isFinite(a)&&isFinite(b)&&a>b)D.reverse()}return D}
+
+function readChart(px,W,H){
+  const N=W*H,d2=(r,g,b,c)=>(r-c[0])**2+(g-c[1])**2+(b-c[2])**2;
+  const hist=new Uint32Array(4096);
+  for(let i=0,p=0;i<N;i++,p+=4)hist[(px[p]>>4)<<8|(px[p+1]>>4)<<4|(px[p+2]>>4)]++;
+  let bk=0;for(let k=1;k<4096;k++)if(hist[k]>hist[bk])bk=k;
+  let s0=0,s1=0,s2=0,sn=0;for(let i=0,p=0;i<N;i++,p+=4)if(((px[p]>>4)<<8|(px[p+1]>>4)<<4|(px[p+2]>>4))===bk){s0+=px[p];s1+=px[p+1];s2+=px[p+2];sn++}
+  const BG=[s0/sn,s1/sn,s2/sn];
+  const bins=[];for(let k=0;k<4096;k++)if(hist[k]>N*.0003){const c=[((k>>8)&15)*16+8,((k>>4)&15)*16+8,(k&15)*16+8];if(d2(c[0],c[1],c[2],BG)>3600)bins.push({c,n:hist[k]})}
+  bins.sort((a,b)=>b.n-a.n);const cl=[];
+  for(const b of bins){const t=cl.find(x=>d2(b.c[0],b.c[1],b.c[2],x.c)<3025);if(t)t.n+=b.n;else cl.push({c:b.c,n:b.n})}
+  const cand=cl.slice(0,6),asg=new Uint8Array(N);
+  for(let i=0,p=0;i<N;i++,p+=4){const r=px[p],g=px[p+1],b=px[p+2];if(d2(r,g,b,BG)<2025)continue;let best=0,bd=2500;for(let j=0;j<cand.length;j++){const d=d2(r,g,b,cand[j].c);if(d<bd){bd=d;best=j+1}}asg[i]=best}
+  const lab=new Int32Array(N),st=[],raw=[];let id=0;
+  for(let s=0;s<N;s++){const c=asg[s];if(!c||lab[s])continue;id++;let x0=W,x1=-1,y0=H,y1=-1,n=0;st.push(s);lab[s]=id;
+    while(st.length){const q=st.pop(),x=q%W,y=(q-x)/W;n++;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;
+      for(let dy=-1;dy<=1;dy++){const yy=y+dy;if(yy<0||yy>=H)continue;for(let dx=-1;dx<=1;dx++){const xx=x+dx;if(xx<0||xx>=W)continue;const k=yy*W+xx;if(asg[k]===c&&!lab[k]){lab[k]=id;st.push(k)}}}}
+    if(y1-y0>=2&&n>=4)raw.push({ids:[id],ci:c,a:x0,b:x1,t:y0,u:y1})}
+  raw.sort((p,q)=>p.a-q.a);const m=[];
+  for(const k of raw){const L=m.find(o=>o.ci===k.ci&&Math.min(o.b,k.b)-Math.max(o.a,k.a)+1>=.5*Math.min(o.b-o.a+1,k.b-k.a+1)&&Math.max(o.t,k.t)-Math.min(o.u,k.u)<=3);
+    if(L){L.ids.push(...k.ids);L.a=Math.min(L.a,k.a);L.b=Math.max(L.b,k.b);L.t=Math.min(L.t,k.t);L.u=Math.max(L.u,k.u)}else m.push(k)}
+  const stat=ci=>{const L=m.filter(r=>r.ci===ci),z={ci,good:0,score:0,med:0,L};if(L.length<5)return z;const ws=L.map(r=>r.b-r.a+1).sort((a,b)=>a-b),med=ws[ws.length>>1];
+    const G=L.filter(r=>{const w=r.b-r.a+1;return w>=med*.5&&w<=med*1.6&&w<=W*.05});if(G.length<5)return z;
+    const hs=G.map(r=>r.u-r.t),mh=hs.reduce((a,b)=>a+b,0)/hs.length,cv=Math.sqrt(hs.reduce((a,h)=>a+(h-mh)**2,0)/hs.length)/(mh||1);
+    let sx=W,ex=0;G.forEach(r=>{sx=Math.min(sx,r.a);ex=Math.max(ex,r.b)});return{ci,good:G.length,score:G.length*(ex-sx)/W*(cv<.2?.3:1),med,L}};
+  const S=cand.map((_,j)=>stat(j+1)).sort((a,b)=>b.score-a.score);let use=[];
+  if(S[0]&&S[0].good>=12){use=[S[0]];const s2=S.slice(1).find(s=>s.good>=5&&s.score>=S[0].score*.12&&s.med>=S[0].med*.6&&s.med<=S[0].med*1.6);if(s2)use.push(s2)}
+  const C=[];
+  for(const s of use){const med=s.med;for(const r of s.L){const w=r.b-r.a+1,k=Math.round(w/med);let parts=[];
+    if(k<=1){if(w<=med*1.6&&w>=med*.4)parts=[r]}else if(k<=4&&r.u-r.t>=w*.15){const step=w/k;for(let j=0;j<k;j++)parts.push({ids:r.ids,a:Math.round(r.a+j*step),b:Math.round(r.a+(j+1)*step)-1,t:r.t,u:r.u})}
+    for(const q of parts){const Sx=new Set(q.ids);let hi=-1,lo=-1,mw=0;const wr=[];
+      for(let y=q.t;y<=q.u;y++){let c=0;for(let x=q.a;x<=q.b;x++)if(Sx.has(lab[y*W+x]))c++;wr.push(c);if(c){if(hi<0)hi=y;lo=y;mw=Math.max(mw,c)}}
+      if(hi<0||lo-hi<2)continue;let bt=-1,bb=-1;const th=Math.max(1,mw*.6);for(let y=hi;y<=lo;y++)if(wr[y-q.t]>=th){if(bt<0)bt=y;bb=y}
+      let f=0,tot=0;for(let y=bt;y<=bb;y++)for(let x=q.a;x<=q.b;x++){tot++;if(Sx.has(lab[y*W+x]))f++}
+      C.push({x:q.a,w:q.b-q.a+1,top:hi,bot:lo,bt,bb,ci:s.ci,fill:f/tot})}}}
+  C.sort((a,b)=>a.x-b.x);const K=[];
+  for(const c of C){const p=K[K.length-1];if(p&&Math.min(p.x+p.w,c.x+c.w)-c.x>=.5*Math.min(p.w,c.w)){if(c.bot-c.top>p.bot-p.top)K[K.length-1]=c}else K.push(c)}
+  const mk=(c,up)=>({o:H-(up?c.bb:c.bt),c:H-(up?c.bt:c.bb),h:H-c.top,l:H-c.bot,v:0});
+  const cost=f=>{let s=0,pr=null;for(const c of K){const a=mk(c,f(c));if(pr)s+=Math.abs(a.o-pr.c);pr=a}return s};
+  const name=c=>{const[r,g,b]=c,mx=Math.max(r,g,b),mn=Math.min(r,g,b);if(mx-mn<40)return mx>170?'branco':mx<80?'preto':'cinza';const h=(mx===r?((g-b)/(mx-mn)+6)%6:mx===g?(b-r)/(mx-mn)+2:(r-g)/(mx-mn)+4)*60;
+    return h<20||h>=335?'vermelho':h<45?'laranja':h<70?'amarelo':h<165?'verde':h<200?'verde-água':h<255?'azul':h<290?'roxo':'rosa'};
+  if(K.length>=30){let fUp,desc;
+    if(use.length===2){const a=use[0].ci,f1=c=>c.ci===a,f2=c=>c.ci!==a,c1=cost(f1),c2=cost(f2),ca=cand[a-1].c,cb=cand[use[1].ci-1].c;
+      if(Math.abs(c1-c2)<.05*Math.max(c1,c2,1)){const up=c=>{const n=name(c);return /verde|azul|branco/.test(n)};fUp=up(ca)||!up(cb)?f1:f2}else fUp=c1<c2?f1:f2;
+      const uc=fUp===f1?ca:cb,dc=fUp===f1?cb:ca;desc=`velas (alta ${name(uc)}, baixa ${name(dc)})`}
+    else{const f1=c=>c.fill<.55,f2=c=>c.fill>=.55;fUp=cost(f1)<=cost(f2)?f1:f2;desc=`velas ${name(cand[use[0].ci-1].c)} (vazadas e cheias)`}
+    return{kind:'velas',desc,D:K.map((c,i)=>({...mk(c,fUp(c)),t:i+1})),K,BG}}
+  let best=null;
+  for(let j=1;j<=cand.length;j++){const ys=new Float64Array(W).fill(NaN);let cov=0,prev=NaN;
+    for(let x=0;x<W;x++){let by=-1,bd=1e9;for(let y=0;y<H;y++)if(asg[y*W+x]===j){const d=isNaN(prev)?Math.abs(y-H/2):Math.abs(y-prev);if(d<bd){bd=d;by=y}}if(by>=0){ys[x]=by;prev=by;cov++}}
+    if(cov<W*.35)continue;const v=[...ys].filter(y=>!isNaN(y)),rg=Math.max(...v)-Math.min(...v);if(rg<H*.05)continue;
+    const jm=[];let pv=NaN;for(let x=0;x<W;x++)if(!isNaN(ys[x])){if(!isNaN(pv))jm.push(Math.abs(ys[x]-pv));pv=ys[x]}jm.sort((a,b)=>a-b);const mj=jm[jm.length>>1]||0;
+    if(mj>H*.03)continue;const sc=cov/(1+mj);if(!best||sc>best.sc)best={sc,ys,j}}
+  if(!best)return{kind:'nada',D:[],K:[]};
+  const ys=best.ys;let a0=0,a1=W-1;while(isNaN(ys[a0]))a0++;while(isNaN(ys[a1]))a1--;
+  for(let x=a0;x<=a1;x++)if(isNaN(ys[x])){let e=x;while(isNaN(ys[e]))e++;const y0=ys[x-1],y1=ys[e];for(let k=x;k<e;k++)ys[k]=y0+(y1-y0)*(k-x+1)/(e-x+1);x=e}
+  const len=a1-a0+1,g=Math.max(2,Math.round(len/90)),D=[],pts=[];
+  for(let x=a0;x+g<=a1+1;x+=g){let h=-Infinity,l=Infinity;for(let k=x;k<x+g;k++){const p=H-ys[k];h=Math.max(h,p);l=Math.min(l,p)}D.push({o:H-ys[x],c:H-ys[x+g-1],h,l,v:0,t:D.length+1})}
+  for(let x=a0;x<=a1;x+=2)pts.push([x,ys[x]]);
+  return{kind:'linha',desc:`gráfico de linha ${name(cand[best.j-1].c)}`,D,pts}}
+
+const $=id=>document.getElementById(id),drop=$('drop'),dz=$('dz'),file=$('file'),cam=$('cam'),out=$('out'),tools=$('tools'),bot=$('bot'),say=$('say');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MOUTH={idle:'M50 64 Q60 68 70 64',scan:'M52 65 L68 65',buy:'M46 61 Q60 74 74 61',sell:'M48 68 Q60 60 72 68',err:'M50 66 Q55 62 60 66 Q65 70 70 66'};
+function mood(m,t){bot.setAttribute('class',m==='idle'?'':m);bot.querySelector('.mouth').setAttribute('d',MOUTH[m]);say.textContent=t;void bot.offsetWidth}
+/* papel de parede */
+(function(){const R=rng(42),W=1200,H=900;let g='';
+  for(let x=0;x<=W;x+=60)g+=`<line x1="${x}" y1="0" x2="${x}" y2="${H}" stroke="#4da3ff" stroke-opacity=".07"/>`;
+  for(let y=0;y<=H;y+=60)g+=`<line x1="0" y1="${y}" x2="${W}" y2="${y}" stroke="#4da3ff" stroke-opacity=".05"/>`;
+  const band=(y0,amp,cw,op)=>{let p=y0,s='';for(let x=10;x<W;x+=cw*1.6){const o=p,c=p+(R()-.48)*amp,h=Math.min(o,c)-R()*amp*.6,l=Math.max(o,c)+R()*amp*.6,col=c<o?'#1fd18a':'#ff4d5e';
+      s+=`<line x1="${x+cw/2}" y1="${h}" x2="${x+cw/2}" y2="${l}" stroke="${col}" stroke-opacity="${op}"/><rect x="${x}" y="${Math.min(o,c)}" width="${cw}" height="${Math.max(2,Math.abs(c-o))}" fill="${col}" fill-opacity="${op}"/>`;p=c}return s};
+  g+=band(170,34,14,.3)+band(330,22,9,.16)+band(720,26,10,.2);
+  let pts=[],p=520;for(let x=0;x<=W;x+=20){p+=(R()-.5)*38;p=Math.max(380,Math.min(640,p));pts.push(x+','+p.toFixed(0))}
+  g+=`<polygon points="0,${H} ${pts.join(' ')} ${W},${H}" fill="url(#ga)"/><polyline points="${pts.join(' ')}" fill="none" stroke="#4da3ff" stroke-opacity=".35" stroke-width="2"/>`;
+  for(let i=0;i<26;i++){const x=900+i*11,h=20+R()*70;g+=`<rect x="${x}" y="${860-h}" width="7" height="${h}" fill="#4da3ff" fill-opacity=".08"/>`}
+  const tx=[['BTC/USDT',60,120,22],['+2,47%',1010,110,20],['EUR/USD 1,0862',80,840,18],['RSI 58',1040,420,16],['MACD ▲',70,450,16],['M5',1000,780,16]];
+  tx.forEach(([t,x,y,s])=>g+=`<text x="${x}" y="${y}" font-family="IBM Plex Sans,sans-serif" font-size="${s}" font-weight="700" fill="#e8ecf1" fill-opacity=".14">${t}</text>`);
+  g+=`<path d="M1080 230 l24 -30 l24 30 z" fill="#1fd18a" fill-opacity=".12"/><path d="M110 600 l24 30 l24 -30 z" fill="#ff4d5e" fill-opacity=".12"/>`;
+  $('wall').innerHTML=`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4da3ff" stop-opacity=".12"/><stop offset="1" stop-color="#4da3ff" stop-opacity="0"/></linearGradient><radialGradient id="gv" cx=".5" cy=".3" r=".8"><stop offset="0" stop-color="#0a0d12" stop-opacity=".2"/><stop offset="1" stop-color="#0a0d12" stop-opacity=".85"/></radialGradient></defs>${g}<rect width="${W}" height="${H}" fill="url(#gv)"/></svg>`})();
+function msg(t){out.innerHTML=`<div class="res"><p style="margin:0">${esc(t)}</p></div>`}
+let stream=null;
+async function openCam(){if(!navigator.mediaDevices?.getUserMedia){cam.click();return}
+  mood('idle','Pedindo acesso à câmera…');
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false})}
+  catch(e){stream=null;if(e&&(e.name==='NotAllowedError'||e.name==='SecurityError')){mood('err','Sem permissão da câmera.');msg('A câmera foi bloqueada. Toque no cadeado ao lado do endereço do site e permita a câmera, ou toque na área grande para escolher um print.')}else cam.click();return}
+  const v=$('vid');v.srcObject=stream;$('camv').hidden=false;mood('idle','Enquadra o gráfico e captura!');try{await v.play()}catch(e){}}
+function closeCam(){if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$('camv').hidden=true}
+$('cx').onclick=()=>{closeCam();mood('idle','Oi! Me manda o print ou tira uma foto.')};
+$('snap').onclick=()=>{const v=$('vid');if(!v.videoWidth)return;const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);closeCam();
+  c.toBlob(b=>{if(b)run(new File([b],'foto.jpg',{type:'image/jpeg'}))},'image/jpeg',.92)};
+if(!/^https?:$/.test(location.protocol)){const w=document.createElement('div');w.className='res';w.style.cssText='border-color:#ffb400;margin:0 0 14px';w.innerHTML='<b style="color:#ffb400">Abra pelo link do site.</b><p style="margin:6px 0 0">Esta página foi aberta como arquivo, e por isso o celular não deixa ela abrir as fotos. Peça o link do site (começa com https://) e abra no Safari ou no Chrome.</p>';document.querySelector('.wrap').insertBefore(w,document.querySelector('.top'))}
+const EMPTY=dz.innerHTML;let P=null,busy=false;
+function setTools(on){tools.innerHTML=on?'<button id="del">Apagar e colocar outro print</button>':'<div class="cam"><button id="tir">Tirar foto agora</button></div>';
+  if(on)$('del').onclick=clear;else $('tir').onclick=openCam}
+function clear(){if(busy)return;P=null;dz.innerHTML=EMPTY;drop.classList.remove('has');out.innerHTML='';setTools(false);mood('idle','Oi! Me manda o print ou tira uma foto.')}
+const viaBitmap=f=>window.createImageBitmap?createImageBitmap(f):Promise.reject();
+const viaImg=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=src});
+const viaData=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>viaImg(r.result).then(ok,no);r.onerror=no;r.readAsDataURL(f)});
+async function loadImg(f){for(const tryIt of [()=>viaBitmap(f),()=>viaData(f),()=>viaImg(URL.createObjectURL(f))]){try{const im=await tryIt();if(im&&im.width)return im}catch(e){}}throw new Error('img')}
+function run(f){if(busy||!f||(f.type&&!/^image\//.test(f.type)))return;mood('idle','Abrindo a imagem…');
+  loadImg(f).then(im=>{const s=Math.min(1,1400/Math.max(im.width,1)),W=Math.round(im.width*s),H=Math.round(im.height*s),cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0,W,H);
+    const R=readChart(x.getImageData(0,0,W,H).data,W,H);let b=null;
+    if(R.kind==='velas')b=R.K.reduce((a,c)=>[Math.min(a[0],c.x),Math.min(a[1],c.top),Math.max(a[2],c.x+c.w),Math.max(a[3],c.bot)],[W,H,0,0]);
+    else if(R.kind==='linha')b=R.pts.reduce((a,[px_,py])=>[Math.min(a[0],px_),Math.min(a[1],py),Math.max(a[2],px_),Math.max(a[3],py)],[W,H,0,0]);
+    let cw=cv,cx=x,CW=W,CH=H;
+    if(b&&b[2]>b[0]&&b[3]>b[1]){const px_=(b[2]-b[0])*.04+8,py=(b[3]-b[1])*.08+8,sx=Math.max(0,Math.floor(b[0]-px_)),sy=Math.max(0,Math.floor(b[1]-py));CW=Math.min(W,Math.ceil(b[2]+px_))-sx;CH=Math.min(H,Math.ceil(b[3]+py))-sy;
+      cw=document.createElement('canvas');cw.width=CW;cw.height=CH;cx=cw.getContext('2d',{willReadFrequently:true});cx.drawImage(cv,sx,sy,CW,CH,0,0,CW,CH)}
+    P={x:cx,W:CW,H:CH,orig:cx.getImageData(0,0,CW,CH)};dz.innerHTML='';drop.classList.add('has');dz.append(cw);setTools(true);
+    out.innerHTML='<button class="pri" id="an" style="margin-top:0">Analisar agora</button>';$('an').onclick=analyze;mood('idle','Recebi! Toque em Analisar.')})
+  .catch(()=>{mood('err','Não consegui abrir essa imagem.');msg('Não consegui abrir essa foto. Tente tirar um print da tela (em vez de foto) ou salvar a imagem em JPG ou PNG e escolher de novo.')})}
+function paint(R,lx){const {x,W,H,orig}=P;x.putImageData(orig,0,0);x.strokeStyle='#4da3ff';x.lineWidth=Math.max(1,W/700);
+  if(R.kind==='velas')R.K.forEach(c=>{if(c.x+c.w<=lx)x.strokeRect(c.x-1.5,c.top-1.5,c.w+3,c.bot-c.top+3)});
+  else if(R.kind==='linha'){x.lineWidth=Math.max(2,W/350);x.beginPath();let on=false;for(const [px_,py] of R.pts){if(px_>lx)break;on?x.lineTo(px_,py):x.moveTo(px_,py);on=true}x.stroke()}
+  if(lx<W){const g=x.createLinearGradient(lx-40,0,lx,0);g.addColorStop(0,'rgba(77,163,255,0)');g.addColorStop(1,'rgba(77,163,255,.35)');x.fillStyle=g;x.fillRect(lx-40,0,40,H);x.fillStyle='#8fd0ff';x.fillRect(lx-1,0,Math.max(2,W/500),H)}}
+function analyze(){if(!P||busy)return;busy=true;mood('scan','Analisando as velas…');
+  const steps=['Lendo as velas do print…','Medindo corpos e pavios…','Calculando indicadores…','Procurando padrões de velas…','Fechando o resultado…'];
+  out.innerHTML=`<div class="res"><div id="pl" style="font-size:15px">${steps[0]}</div><div class="prog"><i id="pb"></i></div><div id="pp" class="small">0%</div></div>`;
+  const {W,H,orig}=P,C=readChart(orig.data,W,H),T=3200,t0=performance.now();
+  const tick=now=>{const k=Math.min(1,(now-t0)/T),pct=Math.round(k*100);$('pb').style.width=pct+'%';$('pp').textContent=pct+'%';$('pl').textContent=steps[Math.min(steps.length-1,Math.floor(k*steps.length))];
+    paint(C,k<1?k*W*1.02:W+1);if(k<1)requestAnimationFrame(tick);else{busy=false;show(C)}};
+  requestAnimationFrame(tick)}
+function show(RD){const C=RD.D;
+  if(C.length<30){mood('err','Hmm, não consegui ler direito…');out.innerHTML=`<div class="res"><p style="margin:0">${RD.kind==='nada'?'Não encontrei velas nem linha de preço nesse print.':'Só consegui ler '+C.length+' velas nesse print.'} Tente um print mais nítido, com o gráfico ocupando a maior parte da imagem e pelo menos 30 velas.</p></div>`;return}
+  const I=compute(C),n=C.length-1,R=score(C,I,n,levels(C,I.atr[n]));let t=R.t;if(t===0)t=C[n].c>=C[n].o?1:-1;
+  const buy=t>0,col=buy?'var(--buy)':'var(--sell)';
+  const up=C.slice(-20).filter(c=>c.c>c.o).length,trend=C[n].c>C[Math.max(0,n-20)].c?'alta':'baixa';
+  const items=[`Tipo de gráfico: ${RD.desc}.`,RD.kind==='velas'?`${C.length} velas lidas no print (marcadas em azul).`:`Linha de preço seguida de ponta a ponta (em azul), dividida em ${C.length} trechos.`,`Últimas 20 velas: ${up} de alta e ${20-up} de baixa; tendência recente de ${trend}.`,...R.f.slice().sort((a,b)=>Math.abs(b.v)-Math.abs(a.v)).map(f=>`${f.n}: ${f.t}.`)];
+  if(R.p&&!R.p.v)items.push(`Última vela: ${R.p.name}.`);if(R.note)items.push(R.note);
+  mood(buy?'buy':'sell',buy?'Deu COMPRA!':'Deu VENDA!');
+  out.innerHTML=`<div class="res big" style="background:${col};border-color:${col}">${buy?'COMPRA':'VENDA'}</div><details class="res"><summary>Ver análise das velas</summary><ol>${items.map(i=>`<li>${esc(i)}</li>`).join('')}</ol></details>`;
+  window.scrollTo({top:0,behavior:'smooth'})}
+file.onchange=e=>{run(e.target.files[0]);e.target.value=''};
+cam.onchange=e=>{run(e.target.files[0]);e.target.value=''};
+setTools(false);
+drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('on')});
+drop.addEventListener('dragleave',()=>drop.classList.remove('on'));
+drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('on');run(e.dataTransfer.files[0])});
+document.addEventListener('paste',e=>{for(const it of e.clipboardData?.items||[]){if(it.type.startsWith('image/')){run(it.getAsFile());break}}});
+}
+</script>
+</body>
+</html>
